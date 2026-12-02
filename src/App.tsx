@@ -10,6 +10,7 @@ import { useLocalStorage } from "./hooks/useLocalStorage";
 import CalendarPage from "./features/calendar/CalendarPage";
 import HabitsPage from "./features/habits/HabitsPage";
 import TasksPage from "./features/tasks/TasksPage";
+import type { Habit, HabitFrequency } from "./features/habits/types";
 
 // Types
 import type {
@@ -184,6 +185,53 @@ export default function App() {
     );
   }
 
+  const [habits, setHabits] = useLocalStorage<Habit[]>(
+    "diddyblud-habits-v1",
+    []
+  );
+
+  function addHabit(
+      name: string,
+      frequency: HabitFrequency,
+      weeklyTarget: number,
+      color: string
+  ) {
+      const newHabit: Habit = {
+          id: crypto.randomUUID(),
+          name,
+          frequency,
+          weeklyTarget: frequency === "daily" ? 1 : weeklyTarget,
+          color,
+          completionDates: [],
+      };
+
+      setHabits((previous) => [
+          ...previous,
+          newHabit,
+      ]);
+  }
+  
+  function toggleHabitToday(id: string) {
+      const today = toLocalDateString(new Date());
+
+      setHabits((previous) =>
+          previous.map((habit) => {
+              if (habit.id !== id) return habit;
+
+              const alreadyDone =
+                  habit.completionDates.includes(today);
+
+              return {
+                  ...habit,
+                  completionDates: alreadyDone
+                      ? habit.completionDates.filter(
+                          (date) => date !== today
+                        )
+                      : [...habit.completionDates, today],
+              };
+          })
+      );
+  }
   // ========================================
   // TASK FUNCTIONS
   // ========================================
@@ -289,7 +337,11 @@ export default function App() {
 
         {/* HABITS */}
         {currentPage === "Habits" && (
-          <HabitsPage />
+            <HabitsPage
+                habits={habits}
+                onAddHabit={addHabit}
+                onToggleToday={toggleHabitToday}
+            />
         )}
 
       </main>
